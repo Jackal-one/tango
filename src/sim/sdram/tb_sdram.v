@@ -39,19 +39,24 @@ module tb_sdram;
   wire [31:0] read_data;
   reg [31:0] r_data = 32'h00000000;
   reg [31:0] r_addr = 32'h00000000;
-
+  reg [7:0] r_burst = 8'h00;
   reg r_en = 1'b0;
   reg r_we = 1'b0;
+
   wire sdram_ready;
   wire sdram_data_valid;
 
-  sdram sdram_uut (
+  sdram #(
+      .ClkFreq(ClkFreq),
+      .ReadLatency(4)
+  ) sdram_uut (
       .i_rstn(rstn),
       .i_clk(clk),
       .i_en(r_en),
       .i_we(r_we),
       .i_addr(r_addr),
       .i_data(r_data),
+      .i_burst(r_burst),
       .o_data(read_data),
       .o_ready(sdram_ready),
       .o_data_valid(sdram_data_valid),
@@ -90,10 +95,11 @@ module tb_sdram;
     write_sdram(32'h0008, 32'd3);
     write_sdram(32'h000C, 32'd4);
 
-    read_sdram(32'h0000, rr);
-    read_sdram(32'h0008, rr);
-    read_sdram(32'h000C, rr);
-    read_sdram(32'h0004, rr);
+    read_sdram(1, 32'h000C, rr);
+    read_sdram(4, 32'h0000, rr);
+    read_sdram(1, 32'h0004, rr);
+    read_sdram(1, 32'h0008, rr);
+    read_sdram(1, 32'h000C, rr);
 
     #(ClockPeriod * 100);
 
@@ -103,10 +109,11 @@ module tb_sdram;
 
   task write_sdram(input [31:0] addr, input [31:0] data);
     @(posedge clk);
+    r_burst = 0;
     r_addr = addr;
     r_data = data;
-    r_en   = 1'b1;
-    r_we   = 1'b1;
+    r_en = 1'b1;
+    r_we = 1'b1;
 
     @(posedge clk);
     r_en = 1'b0;
@@ -115,11 +122,12 @@ module tb_sdram;
     wait (sdram_uut.state == sdram_uut.Idle);
   endtask
 
-  task read_sdram(input [31:0] addr, output [31:0] data);
+  task read_sdram(input [7:0] burst, input [31:0] addr, output [31:0] data);
     @(posedge clk);
+    r_burst = burst - 1;
     r_addr = addr;
-    r_en   = 1'b1;
-    r_we   = 1'b0;
+    r_en = 1'b1;
+    r_we = 1'b0;
 
     @(posedge clk);
     r_en = 1'b0;

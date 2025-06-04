@@ -1,12 +1,14 @@
 `default_nettype none
 
 module sdram #(
-    parameter ClkFreq = 133_000_000
+    parameter ClkFreq = 133_000_000,
+    parameter ReadLatency = 4
 ) (
     input  wire        i_rstn,
     input  wire        i_clk,
-    input  wire [21:0] i_addr,
+    input  wire [20:0] i_addr,
     input  wire [31:0] i_data,
+    input  wire [ 7:0] i_burst,
     input  wire        i_en,
     input  wire        i_we,
     output wire [31:0] o_data,
@@ -29,16 +31,15 @@ module sdram #(
   wire sdram_selfrefresh = 1'b0;
   wire sdram_precharge_ctrl = 1'b1;
   wire [3:0] sdram_dqm = 4'b0000;
-  wire [7:0] sdram_data_len = 8'h00;
 
-  wire [21:0] sdram_bank_row = {i_addr[20:10], i_addr[9:8], 8'h00};
-  wire [21:0] sdram_bank_col = {11'h000, i_addr[9:8], i_addr[7:0]};
+  wire [20:0] sdram_bank_row = {i_addr[20:19], i_addr[18:8], 8'b0};
+  wire [20:0] sdram_bank_col = {i_addr[20:19], 11'b0, 2'b00, i_addr[7:2]};
 
   wire [31:0] sdram_data;
   wire sdram_init_done;
   wire sdram_cmd_ack;
 
-  reg [21:0] r_sdram_addr;
+  reg [20:0] r_sdram_addr;
   reg [2:0] r_sdram_cmd;
   reg r_sdram_cmd_en;
   reg r_sdram_data_valid;
@@ -59,7 +60,6 @@ module sdram #(
       .I_sdram_power_down(sdram_power_down),
       .I_sdram_selfrefresh(sdram_selfrefresh),
       .I_sdrc_dqm(sdram_dqm),
-      .I_sdrc_data_len(sdram_data_len),
 
       .I_sdrc_rst_n(i_rstn),
       .I_sdrc_clk(i_clk),
@@ -68,6 +68,7 @@ module sdram #(
       .I_sdrc_cmd(r_sdram_cmd),
       .I_sdrc_addr(r_sdram_addr),
       .I_sdrc_data(i_data),
+      .I_sdrc_data_len(i_burst),
 
       .O_sdrc_data(sdram_data),
       .O_sdrc_init_done(sdram_init_done),
@@ -77,6 +78,9 @@ module sdram #(
   localparam ClkPerRefresh = ClkFreq / 64_000;
   localparam ClkPerRefreshWidth = $clog2(ClkPerRefresh);
   reg [ClkPerRefreshWidth-1:0] r_refresh_cnt;
+
+  localparam RWCounterWidth = $clog2(ReadLatency);
+  reg [RWCounterWidth-1:0] r_rw_cnt;
 
   localparam CmdRefresh = 3'b001;
   localparam CmdActivate = 3'b011;
@@ -89,16 +93,19 @@ module sdram #(
   localparam Write = 4'b0010;
   localparam Write2 = 4'b0011;
   localparam Read = 4'b0100;
-  localparam Read2 = 4'b0101;
-  localparam Read3 = 4'b0110;
+  localparam ReadWait = 4'b0101;
+  localparam ReadBurst = 4'b0110;
   reg [3:0] state;
 
   always @(posedge i_clk or negedge i_rstn) begin
     if (~i_rstn) begin
       r_refresh_cnt <= ClkPerRefresh - 1;
+      r_rw_cnt <= ReadLatency - 1;
+
       r_sdram_cmd_en <= 1'b0;
       r_sdram_cmd <= 3'b000;
       r_sdram_addr <= 0;
+
       state <= Idle;
 
     end else if (sdram_init_done) begin
@@ -149,29 +156,35 @@ module sdram #(
         Read: begin
           r_sdram_cmd_en <= 1'b0;
           if (sdram_cmd_ack) begin
+            r_rw_cnt <= ReadLatency - 1;
             r_sdram_cmd_en <= 1'b1;
             r_sdram_cmd <= CmdRead;
             r_sdram_addr <= sdram_bank_col;
-            state <= Read2;
+            state <= ReadWait;
           end
         end
 
-        Read2: begin
+        ReadWait: begin
           r_sdram_cmd_en <= 1'b0;
-          if (sdram_cmd_ack) begin
-            state <= Read3;
+          r_rw_cnt <= r_rw_cnt - 1;
+          if (r_rw_cnt == 0) begin
+            r_rw_cnt <= i_burst;
+            state <= ReadBurst;
           end
         end
 
-        Read3: begin
-          state <= Idle;
+        ReadBurst: begin
+          r_rw_cnt <= r_rw_cnt - 1;
+          if (r_rw_cnt == 0) begin
+            state <= Idle;
+          end
         end
 
       endcase
     end
   end
 
-  assign o_data_valid = state == Read3;
+  assign o_data_valid = state == ReadBurst;
   assign o_ready = sdram_init_done;
   assign o_data = sdram_data;
 
