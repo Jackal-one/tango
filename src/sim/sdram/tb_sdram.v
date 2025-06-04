@@ -38,13 +38,14 @@ module tb_sdram;
 
   wire [31:0] read_data;
   reg [31:0] r_data = 32'h00000000;
-  reg [31:0] r_addr = 32'h00000000;
+  reg [20:0] r_addr = 21'h000000;
   reg [7:0] r_burst = 8'h00;
   reg r_en = 1'b0;
   reg r_we = 1'b0;
 
-  wire sdram_ready;
+  wire sdram_busy;
   wire sdram_data_valid;
+  wire sdram_data_ready;
 
   sdram #(
       .ClkFreq(ClkFreq),
@@ -58,8 +59,9 @@ module tb_sdram;
       .i_data(r_data),
       .i_burst(r_burst),
       .o_data(read_data),
-      .o_ready(sdram_ready),
+      .o_busy(sdram_busy),
       .o_data_valid(sdram_data_valid),
+      .o_data_ready(sdram_data_ready),
 
       .o_sdram_clk(O_sdram_clk),
       .o_sdram_cke(O_sdram_cke),
@@ -79,37 +81,32 @@ module tb_sdram;
     $dumpfile("build/tb_sdram.vcd");
     $dumpvars(0, tb_sdram);
 
-    #(ClockPeriod * 10);
+    #(ClockPeriod);
+    rstn = 1'b0;
+    #(ClockPeriod);
     rstn = 1'b1;
+    #(ClockPeriod);
 
-    while (rstn == 1'b0) begin
-      #(ClockPeriod);
-    end
-
-    wait (sdram_ready == 1'b1);
+    wait (sdram_uut.sdram_init_done == 1'b1);
     wait (sdram_uut.state == sdram_uut.Refresh);
     wait (sdram_uut.state == sdram_uut.Idle);
 
-    write_sdram(32'h0000, 32'd1);
-    write_sdram(32'h0004, 32'd2);
-    write_sdram(32'h0008, 32'd3);
-    write_sdram(32'h000C, 32'd4);
+    write_sdram(16, 32'h0000, 32'd0);
+    write_sdram(8, 32'h0010, 32'd255);
 
-    read_sdram(1, 32'h000C, rr);
     read_sdram(4, 32'h0000, rr);
-    read_sdram(1, 32'h0004, rr);
-    read_sdram(1, 32'h0008, rr);
-    read_sdram(1, 32'h000C, rr);
+    read_sdram(4, 32'h0010, rr);
+    read_sdram(4, 32'h0020, rr);
+    read_sdram(4, 32'h0030, rr);
 
     #(ClockPeriod * 100);
 
-    //$fatal;
     $finish;
   end
 
-  task write_sdram(input [31:0] addr, input [31:0] data);
+  task write_sdram(integer burst, input [20:0] addr, input [31:0] data);
     @(posedge clk);
-    r_burst = 0;
+    r_burst = burst - 1;
     r_addr = addr;
     r_data = data;
     r_en = 1'b1;
@@ -118,6 +115,12 @@ module tb_sdram;
     @(posedge clk);
     r_en = 1'b0;
     r_we = 1'b0;
+
+    wait (sdram_data_ready == 1'b1);
+    for (integer i = 0; i < burst; i++) begin
+      @(posedge clk);
+      r_data = r_data + 1;
+    end
 
     wait (sdram_uut.state == sdram_uut.Idle);
   endtask

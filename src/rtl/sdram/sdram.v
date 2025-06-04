@@ -13,7 +13,8 @@ module sdram #(
     input  wire        i_we,
     output wire [31:0] o_data,
     output wire        o_data_valid,
-    output wire        o_ready,
+    output wire        o_data_ready,
+    output wire        o_busy,
 
     output wire        o_sdram_clk,
     output wire        o_sdram_cke,
@@ -91,10 +92,11 @@ module sdram #(
   localparam Idle = 4'b0000;
   localparam Refresh = 4'b0001;
   localparam Write = 4'b0010;
-  localparam Write2 = 4'b0011;
-  localparam Read = 4'b0100;
-  localparam ReadWait = 4'b0101;
-  localparam ReadBurst = 4'b0110;
+  localparam WriteBurst = 4'b0011;
+  localparam WriteWait = 4'b0100;
+  localparam Read = 4'b0101;
+  localparam ReadWait = 4'b0110;
+  localparam ReadBurst = 4'b0111;
   reg [3:0] state;
 
   always @(posedge i_clk or negedge i_rstn) begin
@@ -139,15 +141,23 @@ module sdram #(
         Write: begin
           r_sdram_cmd_en <= 1'b0;
           if (sdram_cmd_ack) begin
+            r_rw_cnt <= i_burst;
             r_sdram_cmd_en <= 1'b1;
             r_sdram_cmd <= CmdWrite;
             r_sdram_addr <= sdram_bank_col;
-            state <= Write2;
+            state <= WriteBurst;
           end
         end
 
-        Write2: begin
+        WriteBurst: begin
           r_sdram_cmd_en <= 1'b0;
+          r_rw_cnt <= r_rw_cnt - 1;
+          if (r_rw_cnt == 0) begin
+            state <= WriteWait;
+          end
+        end
+
+        WriteWait: begin
           if (sdram_cmd_ack) begin
             state <= Idle;
           end
@@ -185,7 +195,8 @@ module sdram #(
   end
 
   assign o_data_valid = state == ReadBurst;
-  assign o_ready = sdram_init_done;
+  assign o_data_ready = state == WriteBurst;
+  assign o_busy = ~(sdram_init_done && state == Idle);
   assign o_data = sdram_data;
 
 endmodule
