@@ -78,10 +78,9 @@ module sdram #(
 
   localparam ClkPerRefresh = ClkFreq / 64_000;
   localparam ClkPerRefreshWidth = $clog2(ClkPerRefresh);
-  reg [ClkPerRefreshWidth-1:0] r_refresh_cnt;
 
-  localparam RWCounterWidth = $clog2(ReadLatency);
-  reg [RWCounterWidth-1:0] r_rw_cnt;
+  reg [ClkPerRefreshWidth-1:0] r_refresh_cnt;
+  reg [7:0] r_rw_cnt;
 
   localparam CmdRefresh = 3'b001;
   localparam CmdActivate = 3'b011;
