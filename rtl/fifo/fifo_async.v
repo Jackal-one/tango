@@ -56,12 +56,15 @@ module fifo_async #(
     end
   end
 
+  wire full_next = (write_ptr_gray_next == {~read_ptr_gray_sync2[AW:AW-1],
+                                            read_ptr_gray_sync2[AW-2:0]});
+
   always @(posedge i_wr_clk or negedge i_wr_rstn)
     if (~i_wr_rstn) begin
       o_full <= 1'b0;
     end else begin
-      o_full <= (write_ptr_gray[AW:AW-1] == ~read_ptr_gray_sync2[AW:AW-1])
-				&& (write_ptr_gray[AW-2:0]==read_ptr_gray_sync2[AW-2:0]);
+      o_full <= (write_ptr_gray_next == {~read_ptr_gray_sync2[AW:AW-1],
+                                            read_ptr_gray_sync2[AW-2:0]});
     end
 
   always @(posedge i_wr_clk) begin
@@ -95,11 +98,13 @@ module fifo_async #(
     end
   end
 
+  wire empty_next = (read_ptr_gray_next == write_ptr_gray_sync2);
+
   always @(posedge i_rd_clk or negedge i_rd_rstn) begin
     if (~i_rd_rstn) begin
       o_empty <= 1'b1;
     end else begin
-      o_empty <= (write_ptr_gray_sync2 == read_ptr_gray);
+      o_empty <= (read_ptr_gray_next == write_ptr_gray_sync2);
     end
   end
 
