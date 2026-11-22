@@ -6,9 +6,9 @@ from cocotb_tools.runner import Verilog, get_runner
 ROOT = Path(__file__).resolve().parent.parent
 
 GOWIN_SDRAM = [
-    "sim/gowin/prim_sim.v",
+    "tb/models/gowin_prim_sim.v",
     "ip/gowin/sdram_controller_hs/sdram_controller_hs.vo",
-    "sim/models/MT48LC2M32B2.v",
+    "tb/models/MT48LC2M32B2.v",
 ]
 
 

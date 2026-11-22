@@ -82,6 +82,6 @@ def test_top():
             "rtl/sdram/wb_sdram.sv",
             "rtl/video/video_signal_gen.v",
             "boards/tang-nano-20k/top.sv",
-            "tests/tb/top_tb.sv",
+            "tb/top_tb.sv",
         ],
         module="test_top", fail_on=["ERROR"])

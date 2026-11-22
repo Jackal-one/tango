@@ -98,5 +98,5 @@ async def random_bursts(dut):
 
 def test_sdram_ctrl():
     run(top="sdram_ctrl_tb",
-        sources=GOWIN_SDRAM + ["rtl/sdram/sdram_ctrl.sv", "tests/tb/sdram_ctrl_tb.sv"],
+        sources=GOWIN_SDRAM + ["rtl/sdram/sdram_ctrl.sv", "tb/sdram_ctrl_tb.sv"],
         parameters={"ClkFreq": CLK_FREQ}, module="test_sdram_ctrl", fail_on=["ERROR"])

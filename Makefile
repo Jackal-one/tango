@@ -7,10 +7,10 @@ GOWIN_ENV := QT_QPA_PLATFORM_PLUGIN_PATH=/usr/lib/x86_64-linux-gnu/qt5/plugins Q
 .PHONY: test lint build load flash ide clean
 
 test:
-	uv run pytest -n auto tests
+	uv run pytest -n auto tb
 
 lint:
-	verilator --lint-only -Wall -Wno-MULTITOP -Wno-DECLFILENAME $(RTL) sim/stubs/sdram_controller_hs_stub.sv
+	verilator --lint-only -Wall -Wno-MULTITOP -Wno-DECLFILENAME $(RTL) tb/models/sdram_controller_hs_stub.sv
 
 build:
 	$(GOWIN_ENV) gw_sh $(BOARD)/build.tcl
