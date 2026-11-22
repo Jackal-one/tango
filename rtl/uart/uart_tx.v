@@ -38,7 +38,7 @@ module uart_tx #(
     if (~reset_n) begin
       bauds_cnt <= 'd0;
     end else if (state) begin
-      if (bauds_cnt == BaudsPerBit) begin
+      if (bauds_cnt == BaudsPerBit - 1) begin
         bauds_cnt <= 'd0;
       end else begin
         bauds_cnt <= bauds_cnt + 1'b1;

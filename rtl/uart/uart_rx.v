@@ -26,7 +26,7 @@ module uart_rx #(
   reg r_rx_vd;
   reg r_bit_flag;
 
-  wire w_nedge = (r_rx_t2 && ~r_rx_t1);
+  wire w_start = ~r_rx_t1;
 
   always @(posedge i_clk or negedge i_rst_n) begin
     if (~i_rst_n) begin
@@ -51,11 +51,11 @@ module uart_rx #(
       r_bit_flag <= 1'b0;
       r_rx_vd <= 1'b0;
 
-      if (!r_state && w_nedge) begin
+      if (!r_state && w_start) begin
         r_state <= 1'b1;
-        r_baud_cnt <= BaudsPerBit / 2;
+        r_baud_cnt <= BaudsPerBit / 2 + 2;
       end else if (r_state) begin
-        if (r_baud_cnt == BaudsPerBit) begin
+        if (r_baud_cnt == BaudsPerBit - 1) begin
           r_baud_cnt <= 0;
           r_bit_flag <= 1'b1;
         end else begin
