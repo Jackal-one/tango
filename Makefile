@@ -1,23 +1,28 @@
-# Paths
-SRC_RTL = $(wildcard src/rtl/**/*.v)
-SRC_SIM = $(wildcard src/sim/**/*.v)
-BUILD_DIR = build
-SIM_OUT = $(BUILD_DIR)/sim_out
-VCD_FILE = $(BUILD_DIR)/dump.vcd
+BOARD := boards/tang-nano-20k
+BITSTREAM := impl/pnr/tango.fs
+RTL := $(sort $(shell find rtl -name '*.v' -o -name '*.sv'))
 
-# Targets
-all: sim
+GOWIN_ENV := QT_QPA_PLATFORM_PLUGIN_PATH=/usr/lib/x86_64-linux-gnu/qt5/plugins QT_QPA_PLATFORM=xcb QT_XCB_GL_INTEGRATION=none
 
-sim: $(SIM_OUT)
-	vvp $(SIM_OUT)
+.PHONY: test lint build load flash ide clean
 
-$(SIM_OUT): $(SRC_RTL) $(SRC_SIM)
-	mkdir -p $(BUILD_DIR)
-	iverilog -o $(SIM_OUT) $(SRC_RTL) $(SRC_SIM)
+test:
+	uv run pytest -n auto tests
 
-gtkwave:
-	gtkwave $(VCD_FILE)
+lint:
+	verilator --lint-only -Wall -Wno-MULTITOP -Wno-DECLFILENAME $(RTL) sim/stubs/sdram_controller_hs_stub.sv
+
+build:
+	$(GOWIN_ENV) gw_sh $(BOARD)/build.tcl
+
+load:
+	openFPGALoader -b tangnano20k $(BITSTREAM)
+
+flash:
+	openFPGALoader -b tangnano20k -f $(BITSTREAM)
+
+ide:
+	$(GOWIN_ENV) gw_ide
 
 clean:
-	rm -rf $(BUILD_DIR)
-
+	rm -rf build impl

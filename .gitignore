@@ -94,3 +94,6 @@ __pycache__/
 
 # Ignore build artifacts and temporary scripts output
 /tools/build_output/
+
+# pytest
+.pytest_cache/

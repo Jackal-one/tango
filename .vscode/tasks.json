@@ -1,38 +1,41 @@
 {
-    "version": "2.0.0",
-
-    "options": {
-      "env": {
-        "QT_QPA_PLATFORM_PLUGIN_PATH": "/usr/lib/x86_64-linux-gnu/qt5/plugins",
-        "QT_QPA_PLATFORM": "xcb",
-        "QT_XCB_GL_INTEGRATION": "none"
-      },
-   },
-
-    "tasks": [
-      {
-        "label": "Simulate",
-        "type": "shell",
-        "command": "make",
-        "args": ["sim"],
-        "group": "build"
-      },
-
-      {
-        "label": "Gowin | All",
-        "type": "shell",
-        "group": "build",
-        "command": "gw_sh",
-        "options": {
-          "cwd": "${workspaceFolder}"
-        },
-        "args": [
-          "${env:QT_QPA_PLATFORM_PLUGIN_PATH}",
-          "${env:QT_QPA_PLATFORM}",
-          "${env:QT_XCB_GL_INTEGRATION}",
-          "build_tn20k.tcl"
-      ]
-      }
-    ]
-  }   
-  
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Test",
+      "type": "shell",
+      "command": "make test",
+      "group": "test"
+    },
+    {
+      "label": "Lint",
+      "type": "shell",
+      "command": "make lint",
+      "group": "build"
+    },
+    {
+      "label": "Gowin | Build",
+      "type": "shell",
+      "command": "make build",
+      "group": "build"
+    },
+    {
+      "label": "Board | Load (RAM)",
+      "type": "shell",
+      "command": "make load",
+      "group": "build"
+    },
+    {
+      "label": "Board | Flash",
+      "type": "shell",
+      "command": "make flash",
+      "group": "build"
+    },
+    {
+      "label": "Gowin | IDE",
+      "type": "shell",
+      "command": "make ide",
+      "group": "build"
+    }
+  ]
+}
