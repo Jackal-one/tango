@@ -16,10 +16,10 @@ module video_stream #(
     output wire o_fifo_wr_en,
     output wire [DataWidth-1:0] o_fifo_data,
 
-    output wire [AddrWidth-1:0] o_sdram_addr,
-    output wire o_sdram_en,
     input wire [DataWidth-1:0] i_sdram_data,
-    input wire i_sdram_valid
+    input wire i_sdram_valid,
+    output wire [AddrWidth-1:0] o_sdram_addr,
+    output wire o_sdram_en
 );
 
   localparam TotalWords = LineStride * LineCnt / DataWidth;
