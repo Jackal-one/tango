@@ -5,12 +5,6 @@ from cocotb_tools.runner import Verilog, get_runner
 
 ROOT = Path(__file__).resolve().parent.parent
 
-GOWIN_SDRAM = [
-    "tb/models/gowin_prim_sim.v",
-    "ip/gowin/sdram_controller_hs/sdram_controller_hs.vo",
-    "tb/models/MT48LC2M32B2.v",
-]
-
 
 def run(top, sources, module, parameters=None, testcase=None, fail_on=()):
     sim = os.environ.get("SIM", "icarus")

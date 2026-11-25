@@ -5,12 +5,12 @@ import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, FallingEdge, Timer
 
-from runner import GOWIN_SDRAM, ROOT, run
+from runner import ROOT, run
+from test_sdram import CLK_FREQ, CLK_PS, INIT_NS, READ_DELAY, Bench, check
 
 sys.path.insert(0, str(ROOT / "tools"))
 import tango
 
-BOARD_CLK_PS = 2 * round(1e12 / 27_000_000 / 2)
 BIT_PS = round(1e12 / 3_000_000)
 
 
@@ -46,13 +46,13 @@ class Uart:
 
 @cocotb.test(timeout_time=5, timeout_unit="ms")
 async def host_path(dut):
-    cocotb.start_soon(Clock(dut.i_clk, BOARD_CLK_PS, unit="ps").start())
+    cocotb.start_soon(Clock(dut.i_clk, CLK_PS, unit="ps").start())
     uart = Uart(dut.i_uart_rx, dut.o_uart_tx)
-    dut.i_rst.value = 1
+    dut.i_rstn.value = 0
+    dut.i_dq_in.value = 0
     await ClockCycles(dut.i_clk, 10)
-    dut.i_rst.value = 0
-    while dut.o_led_0.value == 1:
-        await ClockCycles(dut.i_clk, 1000)
+    bench = Bench(dut, client=False)
+    dut.i_rstn.value = 1
 
     await uart.send(tango.pack_read(0x8000_0000, 2))
     assert await uart.words(2) == [0, 0], "unmapped addresses must read as 0"
@@ -66,22 +66,21 @@ async def host_path(dut):
     got = await uart.words(20)
     bad = [i for i, (g, d) in enumerate(zip(got, data)) if g != d]
     assert not bad, f"{len(bad)} words differ, first at {base + bad[0]:#08x}: got {got[bad[0]]:#010x}, expected {data[bad[0]]:#010x}"
+    check(bench)
 
 
-def test_top():
-    run(top="top_tb",
-        sources=GOWIN_SDRAM + [
-            "ip/gowin/rpll_54mhz/gowin_rpll_54Mhz.v",
-            "rtl/common/reset_sync.sv",
+def test_host():
+    run(top="host_tb",
+        sources=[
             "rtl/fifo/fifo.v",
             "rtl/uart/uart_rx.v",
             "rtl/uart/uart_tx.v",
             "rtl/host/uart_wb_bridge.sv",
             "rtl/host/wb_bus.sv",
-            "rtl/sdram/sdram_ctrl.sv",
+            "rtl/sdram/sdram.sv",
             "rtl/sdram/wb_sdram.sv",
-            "rtl/video/video_signal_gen.v",
-            "boards/tang-nano-20k/top.sv",
-            "tb/top_tb.sv",
+            "tb/host_tb.sv",
         ],
-        module="test_top", fail_on=["ERROR"])
+        module="test_host",
+        parameters={"ClkFreq": CLK_FREQ, "tINIT_ns": INIT_NS, "ReadDelay": READ_DELAY},
+        fail_on=["ERROR"])

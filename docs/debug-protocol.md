@@ -32,7 +32,7 @@ The address increments by one for each word.
 
 | Word address | Target |
 |---|---|
-| `0x0000_0000` – `0x001F_FFFF` | SDRAM, 8 MB, `{bank[20:19], row[18:8], column[7:0]}` |
+| `0x0000_0000` – `0x001F_FFFF` | SDRAM, 8 MB, `{row[20:10], bank[9:8], column[7:0]}` |
 | anything else | reads return 0, writes are ignored |
 
 ## Example

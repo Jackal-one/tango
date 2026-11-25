@@ -4,8 +4,7 @@ add_file boards/tang-nano-20k/pins.cst
 add_file boards/tang-nano-20k/timing.sdc
 add_file boards/tang-nano-20k/top.sv
 
-add_file ip/gowin/rpll_54mhz/gowin_rpll_54Mhz.v
-add_file ip/gowin/sdram_controller_hs/sdram_controller_hs.v
+add_file ip/gowin/rpll_162mhz/gowin_rpll_162Mhz.v
 
 add_file rtl/common/reset_sync.sv
 add_file rtl/fifo/fifo.v
@@ -13,7 +12,8 @@ add_file rtl/uart/uart_rx.v
 add_file rtl/uart/uart_tx.v
 add_file rtl/host/uart_wb_bridge.sv
 add_file rtl/host/wb_bus.sv
-add_file rtl/sdram/sdram_ctrl.sv
+add_file rtl/sdram/sdram.sv
+add_file rtl/sdram/sdram_phy_gowin.sv
 add_file rtl/sdram/wb_sdram.sv
 add_file rtl/video/video_signal_gen.v
 

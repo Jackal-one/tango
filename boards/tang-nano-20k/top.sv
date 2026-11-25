@@ -1,8 +1,9 @@
 `default_nettype none
 
 module top #(
-    parameter ClkFreq = 54_000_000,
-    parameter BaudRate = 3_000_000
+    parameter ClkFreq = 162_000_000,
+    parameter BaudRate = 3_000_000,
+    parameter ReadDelay = 8
 ) (
     input  wire        i_clk,
     input  wire        i_rst,
@@ -33,13 +34,15 @@ module top #(
 );
 
   wire clk_sys;
+  wire clk_cap;
   wire clk_video;
   wire pll_locked;
   wire rstn_sys;
   wire rstn_video;
 
-  Gowin_rPLL_54Mhz pll (
+  Gowin_rPLL_162Mhz pll (
       .clkout (clk_sys),
+      .clkoutp(clk_cap),
       .clkoutd(clk_video),
       .lock   (pll_locked),
       .clkin  (i_clk)
@@ -148,16 +151,15 @@ module top #(
       .i_s0_dat(wbs0_dat_r)
   );
 
-  wire        mem_en;
-  wire        mem_we;
-  wire [20:0] mem_addr;
-  wire [ 7:0] mem_burst;
-  wire [31:0] mem_dat_w;
-  wire        mem_ack;
-  wire        mem_data_ready;
-  wire        mem_data_valid;
-  wire [31:0] mem_dat_r;
-  wire        sdram_init_done;
+  wire        req_valid;
+  wire        req_ready;
+  wire        req_we;
+  wire [20:0] req_addr;
+  wire        wd_ready;
+  wire [31:0] wd_data;
+  wire [ 3:0] wd_be;
+  wire        rd_valid;
+  wire [31:0] rd_data;
 
   wb_sdram wb_sdram_inst (
       .i_clk(clk_sys),
@@ -166,45 +168,85 @@ module top #(
       .i_wbs_stb(wbs0_stb),
       .i_wbs_we(wbs0_we),
       .i_wbs_sel(wbs0_sel),
-      .i_wbs_addr(wbs0_adr),
-      .i_wbs_data(wbs0_dat_w),
+      .i_wbs_adr(wbs0_adr),
+      .i_wbs_dat(wbs0_dat_w),
       .o_wbs_stall(wbs0_stall),
       .o_wbs_ack(wbs0_ack),
-      .o_wbs_data(wbs0_dat_r),
-      .o_mem_en(mem_en),
-      .o_mem_we(mem_we),
-      .o_mem_addr(mem_addr),
-      .o_mem_burst(mem_burst),
-      .o_mem_data(mem_dat_w),
-      .i_mem_ack(mem_ack),
-      .i_mem_data_ready(mem_data_ready),
-      .i_mem_data_valid(mem_data_valid),
-      .i_mem_data(mem_dat_r)
+      .o_wbs_dat(wbs0_dat_r),
+      .o_req_valid(req_valid),
+      .i_req_ready(req_ready),
+      .o_req_we(req_we),
+      .o_req_addr(req_addr),
+      .i_wd_ready(wd_ready),
+      .o_wd_data(wd_data),
+      .o_wd_be(wd_be),
+      .i_rd_valid(rd_valid),
+      .i_rd_data(rd_data)
   );
 
-  sdram_ctrl #(
-      .ClkFreq(ClkFreq)
-  ) sdram_ctrl_inst (
-      .i_rstn(rstn_sys),
+  wire        cke;
+  wire        cs_n;
+  wire        ras_n;
+  wire        cas_n;
+  wire        we_n;
+  wire [ 1:0] ba;
+  wire [10:0] addr;
+  wire [ 3:0] dqm;
+  wire [31:0] dq_out;
+  wire        dq_oe;
+  wire [31:0] dq_in;
+
+  sdram #(
+      .ClkFreq  (ClkFreq),
+      .ReadDelay(ReadDelay)
+  ) sdram_inst (
       .i_clk(clk_sys),
-      .i_addr(mem_addr),
-      .i_data(mem_dat_w),
-      .i_burst(mem_burst),
-      .i_en(mem_en),
-      .i_we(mem_we),
-      .o_data(mem_dat_r),
-      .o_data_valid(mem_data_valid),
-      .o_data_ready(mem_data_ready),
-      .o_ack(mem_ack),
-      .o_init_done(sdram_init_done),
+      .i_rstn(rstn_sys),
+      .i_req_valid(req_valid),
+      .o_req_ready(req_ready),
+      .i_req_we(req_we),
+      .i_req_addr(req_addr),
+      .o_wd_ready(wd_ready),
+      .i_wd_data(wd_data),
+      .i_wd_be(wd_be),
+      .o_rd_valid(rd_valid),
+      .o_rd_data(rd_data),
+      .o_rd_last(),
+      .o_cke(cke),
+      .o_cs_n(cs_n),
+      .o_ras_n(ras_n),
+      .o_cas_n(cas_n),
+      .o_we_n(we_n),
+      .o_ba(ba),
+      .o_addr(addr),
+      .o_dqm(dqm),
+      .o_dq_out(dq_out),
+      .o_dq_oe(dq_oe),
+      .i_dq_in(dq_in)
+  );
+
+  sdram_phy_gowin sdram_phy_inst (
+      .i_clk(clk_sys),
+      .i_clk_cap(clk_cap),
+      .i_cke(cke),
+      .i_cs_n(cs_n),
+      .i_ras_n(ras_n),
+      .i_cas_n(cas_n),
+      .i_we_n(we_n),
+      .i_ba(ba),
+      .i_addr(addr),
+      .i_dqm(dqm),
+      .i_dq_out(dq_out),
+      .i_dq_oe(dq_oe),
+      .o_dq_in(dq_in),
       .o_sdram_clk(O_sdram_clk),
       .o_sdram_cke(O_sdram_cke),
       .o_sdram_cs_n(O_sdram_cs_n),
-      .o_sdram_cas_n(O_sdram_cas_n),
       .o_sdram_ras_n(O_sdram_ras_n),
+      .o_sdram_cas_n(O_sdram_cas_n),
       .o_sdram_wen_n(O_sdram_wen_n),
-      .o_sdram_addr(O_sdram_addr),
       .o_sdram_ba(O_sdram_ba),
+      .o_sdram_addr(O_sdram_addr),
       .o_sdram_dqm(O_sdram_dqm),
       .io_sdram_dq(IO_sdram_dq)
   );
@@ -247,7 +289,7 @@ module top #(
   assign o_video_g = sy[9:4];
   assign o_video_b = video_data[9:5];
 
-  assign o_led_0 = ~sdram_init_done;
+  assign o_led_0 = ~req_ready;
   assign o_led_1 = ~pll_locked;
   assign o_led_2 = i_uart_rx;
   assign o_led_3 = o_uart_tx;

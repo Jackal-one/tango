@@ -10,7 +10,7 @@ test:
 	uv run pytest -n auto tb
 
 lint:
-	verilator --lint-only -Wall -Wno-MULTITOP -Wno-DECLFILENAME $(RTL) tb/models/sdram_controller_hs_stub.sv
+	verilator --lint-only -Wall -Wno-MULTITOP -Wno-DECLFILENAME -Wno-PINCONNECTEMPTY $(RTL) tb/models/gowin_stub.sv
 
 build:
 	$(GOWIN_ENV) gw_sh $(BOARD)/build.tcl
