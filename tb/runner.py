@@ -1,10 +1,8 @@
 import os
 from pathlib import Path
-
 from cocotb_tools.runner import Verilog, get_runner
 
 ROOT = Path(__file__).resolve().parent.parent
-
 
 def run(top, sources, module, parameters=None, testcase=None, fail_on=()):
     sim = os.environ.get("SIM", "icarus")
@@ -21,6 +19,7 @@ def run(top, sources, module, parameters=None, testcase=None, fail_on=()):
         waves=waves,
         always=True,
     )
+
     log = build_dir / "sim.log"
     runner.test(
         hdl_toplevel=top,
@@ -32,6 +31,7 @@ def run(top, sources, module, parameters=None, testcase=None, fail_on=()):
         log_file=log,
         waves=waves,
     )
+
     text = log.read_text(errors="ignore")
     for pattern in fail_on:
         hits = [line for line in text.splitlines() if pattern in line]
