@@ -3,7 +3,7 @@
 module top #(
     parameter MemClkFreq = 162_000_000,
     parameter BaudRate = 3_000_000,
-    parameter ReadDelay = 8
+    parameter ReadDelay = 9
 ) (
     input  wire        i_clk,
     input  wire        i_rst,
