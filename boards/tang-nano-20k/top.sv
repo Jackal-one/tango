@@ -1,7 +1,7 @@
 `default_nettype none
 
 module top #(
-    parameter ClkFreq = 162_000_000,
+    parameter MemClkFreq = 162_000_000,
     parameter BaudRate = 3_000_000,
     parameter ReadDelay = 8
 ) (
@@ -33,31 +33,47 @@ module top #(
     output wire [ 3:0] O_sdram_dqm
 );
 
-  wire clk_sys;
-  wire clk_cap;
+  wire clk_mem;
+  wire clk_mem_cap;
   wire clk_video;
-  wire pll_locked;
-  wire rstn_sys;
+  wire clk_sys;
+  wire pll_mem_locked;
+  wire pll_sys_locked;
+  wire pll_locked = pll_mem_locked && pll_sys_locked;
+  wire rstn_mem;
   wire rstn_video;
+  wire rstn_sys;
 
-  Gowin_rPLL_162Mhz pll (
-      .clkout (clk_sys),
-      .clkoutp(clk_cap),
+  Gowin_rPLL_162Mhz pll_mem (
+      .clkout (clk_mem),
+      .clkoutp(clk_mem_cap),
       .clkoutd(clk_video),
-      .lock   (pll_locked),
+      .lock   (pll_mem_locked),
       .clkin  (i_clk)
   );
 
-  reset_sync reset_sync_sys (
-      .i_clk (clk_sys),
+  Gowin_rPLL_117Mhz pll_sys (
+      .clkout(clk_sys),
+      .lock  (pll_sys_locked),
+      .clkin (i_clk)
+  );
+
+  reset_sync reset_sync_mem (
+      .i_clk (clk_mem),
       .i_rstn(~i_rst && pll_locked),
-      .o_rstn(rstn_sys)
+      .o_rstn(rstn_mem)
   );
 
   reset_sync reset_sync_video (
       .i_clk (clk_video),
       .i_rstn(~i_rst && pll_locked),
       .o_rstn(rstn_video)
+  );
+
+  reset_sync reset_sync_sys (
+      .i_clk (clk_sys),
+      .i_rstn(~i_rst && pll_locked),
+      .o_rstn(rstn_sys)
   );
 
   wire       rx_valid;
@@ -67,22 +83,22 @@ module top #(
   wire       tx_busy;
 
   uart_rx #(
-      .ClkFreq (ClkFreq),
+      .ClkFreq (MemClkFreq),
       .BaudRate(BaudRate)
   ) uart_rx_inst (
-      .i_clk(clk_sys),
-      .i_rst_n(rstn_sys),
+      .i_clk(clk_mem),
+      .i_rst_n(rstn_mem),
       .i_rx(i_uart_rx),
       .o_rx_valid(rx_valid),
       .o_rx_byte(rx_byte)
   );
 
   uart_tx #(
-      .ClkFreq (ClkFreq),
+      .ClkFreq (MemClkFreq),
       .BaudRate(BaudRate)
   ) uart_tx_inst (
-      .clk(clk_sys),
-      .reset_n(rstn_sys),
+      .clk(clk_mem),
+      .reset_n(rstn_mem),
       .tx_enable(tx_en),
       .tx_data(tx_byte),
       .tx(o_uart_tx),
@@ -100,8 +116,8 @@ module top #(
   wire [31:0] wbm_dat_r;
 
   uart_wb_bridge uart_wb_bridge_inst (
-      .i_clk(clk_sys),
-      .i_rstn(rstn_sys),
+      .i_clk(clk_mem),
+      .i_rstn(rstn_mem),
       .i_rx_valid(rx_valid),
       .i_rx_byte(rx_byte),
       .o_tx_en(tx_en),
@@ -129,8 +145,8 @@ module top #(
   wire [31:0] wbs0_dat_r;
 
   wb_bus wb_bus_inst (
-      .i_clk(clk_sys),
-      .i_rstn(rstn_sys),
+      .i_clk(clk_mem),
+      .i_rstn(rstn_mem),
       .i_m_cyc(wbm_cyc),
       .i_m_stb(wbm_stb),
       .i_m_we(wbm_we),
@@ -162,8 +178,8 @@ module top #(
   wire [31:0] rd_data;
 
   wb_sdram wb_sdram_inst (
-      .i_clk(clk_sys),
-      .i_rstn(rstn_sys),
+      .i_clk(clk_mem),
+      .i_rstn(rstn_mem),
       .i_wbs_cyc(wbs0_cyc),
       .i_wbs_stb(wbs0_stb),
       .i_wbs_we(wbs0_we),
@@ -197,11 +213,11 @@ module top #(
   wire [31:0] dq_in;
 
   sdram #(
-      .ClkFreq  (ClkFreq),
+      .ClkFreq  (MemClkFreq),
       .ReadDelay(ReadDelay)
   ) sdram_inst (
-      .i_clk(clk_sys),
-      .i_rstn(rstn_sys),
+      .i_clk(clk_mem),
+      .i_rstn(rstn_mem),
       .i_req_valid(req_valid),
       .o_req_ready(req_ready),
       .i_req_we(req_we),
@@ -226,8 +242,8 @@ module top #(
   );
 
   sdram_phy_gowin sdram_phy_inst (
-      .i_clk(clk_sys),
-      .i_clk_cap(clk_cap),
+      .i_clk(clk_mem),
+      .i_clk_cap(clk_mem_cap),
       .i_cke(cke),
       .i_cs_n(cs_n),
       .i_ras_n(ras_n),

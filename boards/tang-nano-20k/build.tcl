@@ -5,6 +5,7 @@ add_file boards/tang-nano-20k/timing.sdc
 add_file boards/tang-nano-20k/top.sv
 
 add_file ip/gowin/rpll_162mhz/gowin_rpll_162Mhz.v
+add_file ip/gowin/rpll_117mhz/gowin_rpll_117Mhz.v
 
 add_file rtl/common/reset_sync.sv
 add_file rtl/fifo/fifo.v

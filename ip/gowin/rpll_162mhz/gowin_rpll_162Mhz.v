@@ -1,7 +1,7 @@
 /**
- * Gowin rPLL from the 27 MHz board clock.
+ * Gowin rPLL from the 27 MHz board clock for the memory and video domains.
  *
- * - clkout 162 MHz: system and SDRAM clock (27 x 6, VCO 648 MHz).
+ * - clkout 162 MHz: memory clock for the SDRAM controller and PHY (27 x 6, VCO 648 MHz).
  * - clkoutp 162 MHz, phase 0, duty 50%: SDRAM read capture; PSDA_SEL moves it in 22.5 degree steps.
  * - clkoutd 9 MHz: video.
  */
