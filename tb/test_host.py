@@ -1,7 +1,6 @@
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, FallingEdge, Timer
-
 from runner import run
 
 CLK_FREQ = 117_000_000
@@ -85,19 +84,26 @@ async def r_burst(dut, beats):
 
 R_BEATS = [0xA0A1A2A3_B0B1B2B3, 0xC0C1C2C3_D0D1D2D3, 0xE0E1E2E3_F0F1F2F3, 0x10111213_20212223]
 READ = bytes([0x02, 0x01, 0x00, 0x00, 0x01, 0x01])
-REPLY = bytes.fromhex("A0A1A2A3" "D0D1D2D3")
+REPLY = bytes.fromhex("A0A1A2A3D0D1D2D3")
 
 
 @cocotb.test(timeout_time=2, timeout_unit="ms")
 async def write(dut):
     await reset(dut)
-    cocotb.start_soon(uart_send(dut, bytes([0x07, 0x01, 0x01, 0x00, 0x20, 0x01, 0x01,
-                                            0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88])))
+    cocotb.start_soon(
+        uart_send(
+            dut, bytes([0x07, 0x01, 0x01, 0x00, 0x20, 0x01, 0x01, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88])
+        )
+    )
 
     awaddr, beats = await w_burst(dut)
     assert awaddr == 0x20, f"awaddr {awaddr:#x}: word 0x200101 must wrap to 0x101"
-    assert beats == [(0x11223344_11223344, 0xF0, 0), (0x11223344_11223344, 0x00, 0),
-                     (0x11223344_11223344, 0x00, 0), (0x11223344_11223344, 0x00, 1)], beats
+    assert beats == [
+        (0x11223344_11223344, 0xF0, 0),
+        (0x11223344_11223344, 0x00, 0),
+        (0x11223344_11223344, 0x00, 0),
+        (0x11223344_11223344, 0x00, 1),
+    ], beats
 
     await ClockCycles(dut.i_clk, FRAME_CYCLES)
     assert dut.o_m_axi_awvalid.value == 0 and dut.o_m_axi_wvalid.value == 0, "next word issued before B"
@@ -105,8 +111,12 @@ async def write(dut):
 
     awaddr, beats = await w_burst(dut)
     assert awaddr == 0x20, f"awaddr {awaddr:#x}"
-    assert beats == [(0x55667788_55667788, 0x00, 0), (0x55667788_55667788, 0x0F, 0),
-                     (0x55667788_55667788, 0x00, 0), (0x55667788_55667788, 0x00, 1)], beats
+    assert beats == [
+        (0x55667788_55667788, 0x00, 0),
+        (0x55667788_55667788, 0x0F, 0),
+        (0x55667788_55667788, 0x00, 0),
+        (0x55667788_55667788, 0x00, 1),
+    ], beats
     await b_resp(dut)
 
 
@@ -132,7 +142,8 @@ async def baud_error(dut, error):
 
 
 def test_host():
-    run(top="host",
+    run(
+        top="host",
         sources=[
             "rtl/fifo/fifo_sync.sv",
             "rtl/uart/uart_rx.v",
@@ -143,4 +154,5 @@ def test_host():
             "rtl/host/host.sv",
         ],
         module="test_host",
-        parameters={"ClkFreq": CLK_FREQ, "BaudRate": BAUD, "AddrBits": 21})
+        parameters={"ClkFreq": CLK_FREQ, "BaudRate": BAUD, "AddrBits": 21},
+    )

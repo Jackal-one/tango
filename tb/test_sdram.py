@@ -3,7 +3,6 @@ import math
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, FallingEdge, ReadOnly
-
 from runner import run
 
 CLK_FREQ = 162_000_000
@@ -46,7 +45,12 @@ class Pins:
             self.cycle += 1
             dut.i_dq_in.value = self.dq.pop(self.cycle, 0)
             await ReadOnly()
-            code = int(dut.o_cs_n.value) << 3 | int(dut.o_ras_n.value) << 2 | int(dut.o_cas_n.value) << 1 | int(dut.o_we_n.value)
+            code = (
+                int(dut.o_cs_n.value) << 3
+                | int(dut.o_ras_n.value) << 2
+                | int(dut.o_cas_n.value) << 1
+                | int(dut.o_we_n.value)
+            )
             if code in COMMANDS:
                 self.cmds.append((self.cycle, COMMANDS[code], int(dut.o_ba.value), int(dut.o_addr.value)))
             self.bus[self.cycle] = (int(dut.o_dq_oe.value), int(dut.o_dq_out.value), int(dut.o_dqm.value))
@@ -144,7 +148,7 @@ async def read(dut):
     while len(pins.cmds) < first + 2:
         await FallingEdge(dut.i_clk)
 
-    (t_act, act, ba_act, row), (t_rd, rd_cmd, ba_rd, col) = pins.cmds[first:first + 2]
+    (t_act, act, ba_act, row), (t_rd, rd_cmd, ba_rd, col) = pins.cmds[first : first + 2]
     assert (act, ba_act, row) == ("ACT", 1, 5), pins.cmds[first:]
     assert (rd_cmd, ba_rd, col) == ("READ", 1, 0x40), pins.cmds[first:]
     assert t_rd - t_act >= RCD
@@ -180,7 +184,8 @@ async def row_miss(dut):
     await beats
 
     cmds = pins.cmds[first:]
-    assert [(name, ba) for _, name, ba, _ in cmds] == [("ACT", 1), ("READ", 1), ("PRE", 1), ("ACT", 1), ("READ", 1)], cmds
+    expected = [("ACT", 1), ("READ", 1), ("PRE", 1), ("ACT", 1), ("READ", 1)]
+    assert [(name, ba) for _, name, ba, _ in cmds] == expected, cmds
     (t_act0, *_, row0), (t_rd0, *_), (t_pre, *_, a_pre), (t_act1, *_, row1), (t_rd1, *_) = cmds
     assert (row0, row1) == (5, 6) and not a_pre >> 10 & 1, cmds
     assert t_pre - t_act0 >= RAS and t_pre - t_rd0 >= BL, cmds
@@ -201,7 +206,9 @@ async def refresh(dut):
 
 
 def test_sdram():
-    run(top="sdram",
+    run(
+        top="sdram",
         sources=["rtl/sdram/sdram.sv"],
         module="test_sdram",
-        parameters={"ClkFreq": CLK_FREQ, "tINIT_ns": INIT_NS, "ReadLatency": READ_LATENCY})
+        parameters={"ClkFreq": CLK_FREQ, "tINIT_ns": INIT_NS, "ReadLatency": READ_LATENCY},
+    )

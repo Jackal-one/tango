@@ -1,15 +1,18 @@
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, FallingEdge, ReadOnly
-
 from runner import run
 
 SYS_PS = 8_548
 MEM_PS = 6_172
 ACCEPTANCE = 4
 
-W_BEATS = [(0xB0B0B0B0_A0A0A0A0, 0xFF), (0xB1B1B1B1_A1A1A1A1, 0x0F),
-           (0xB2B2B2B2_A2A2A2A2, 0xF0), (0xB3B3B3B3_A3A3A3A3, 0x3C)]
+W_BEATS = [
+    (0xB0B0B0B0_A0A0A0A0, 0xFF),
+    (0xB1B1B1B1_A1A1A1A1, 0x0F),
+    (0xB2B2B2B2_A2A2A2A2, 0xF0),
+    (0xB3B3B3B3_A3A3A3A3, 0x3C),
+]
 RD_WORDS = [0xC000_0000 + i for i in range(8)]
 
 
@@ -18,9 +21,23 @@ async def reset(dut):
     cocotb.start_soon(Clock(dut.i_mem_clk, MEM_PS, unit="ps").start())
     dut.i_sys_rstn.value = 0
     dut.i_mem_rstn.value = 0
-    for sig in ("i_axi_awvalid", "i_axi_awaddr", "i_axi_wvalid", "i_axi_wdata", "i_axi_wstrb", "i_axi_wlast",
-                "i_axi_bready", "i_axi_arvalid", "i_axi_araddr", "i_axi_rready",
-                "i_req_ready", "i_wd_ready", "i_rd_valid", "i_rd_data", "i_rd_last"):
+    for sig in (
+        "i_axi_awvalid",
+        "i_axi_awaddr",
+        "i_axi_wvalid",
+        "i_axi_wdata",
+        "i_axi_wstrb",
+        "i_axi_wlast",
+        "i_axi_bready",
+        "i_axi_arvalid",
+        "i_axi_araddr",
+        "i_axi_rready",
+        "i_req_ready",
+        "i_wd_ready",
+        "i_rd_valid",
+        "i_rd_data",
+        "i_rd_last",
+    ):
         getattr(dut, sig).value = 0
     await ClockCycles(dut.i_sys_clk, 4)
     dut.i_sys_rstn.value = 1
@@ -142,6 +159,4 @@ async def read_acceptance(dut):
 
 
 def test_axi_sdram():
-    run(top="axi_sdram",
-        sources=["rtl/fifo/fifo_async.sv", "rtl/sdram/axi_sdram.sv"],
-        module="test_axi_sdram")
+    run(top="axi_sdram", sources=["rtl/fifo/fifo_async.sv", "rtl/sdram/axi_sdram.sv"], module="test_axi_sdram")

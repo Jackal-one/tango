@@ -1,7 +1,6 @@
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import FallingEdge, Timer
-
 from runner import run
 
 DEPTH = 8
@@ -46,7 +45,9 @@ async def full_empty(dut, clocks):
 
 
 def test_fifo_async():
-    run(top="fifo_async",
+    run(
+        top="fifo_async",
         sources=["rtl/fifo/fifo_async.sv"],
         module="test_fifo_async",
-        parameters={"Depth": DEPTH, "Width": WIDTH})
+        parameters={"Depth": DEPTH, "Width": WIDTH},
+    )

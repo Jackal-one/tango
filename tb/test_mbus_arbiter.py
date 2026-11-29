@@ -1,7 +1,6 @@
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, FallingEdge, ReadOnly
-
 from runner import run
 
 CLK_PS = 8_548
@@ -17,9 +16,23 @@ def pack(values, bits):
 async def reset(dut):
     cocotb.start_soon(Clock(dut.i_clk, CLK_PS, unit="ps").start())
     dut.i_rstn.value = 0
-    for sig in ("i_m_awvalid", "i_m_awaddr", "i_m_wvalid", "i_m_wdata", "i_m_wstrb", "i_m_wlast",
-                "i_m_arvalid", "i_m_araddr", "i_s_awready", "i_s_wready", "i_s_bvalid",
-                "i_s_arready", "i_s_rvalid", "i_s_rdata", "i_s_rlast"):
+    for sig in (
+        "i_m_awvalid",
+        "i_m_awaddr",
+        "i_m_wvalid",
+        "i_m_wdata",
+        "i_m_wstrb",
+        "i_m_wlast",
+        "i_m_arvalid",
+        "i_m_araddr",
+        "i_s_awready",
+        "i_s_wready",
+        "i_s_bvalid",
+        "i_s_arready",
+        "i_s_rvalid",
+        "i_s_rdata",
+        "i_s_rlast",
+    ):
         getattr(dut, sig).value = 0
     await ClockCycles(dut.i_clk, 4)
     dut.i_rstn.value = 1
@@ -49,8 +62,9 @@ async def round_robin(dut):
     dut.i_m_awvalid.value, dut.i_m_awaddr.value = 0b10, pack([0, 0x200], ADDR_BITS)
     for _ in range(8):
         await ReadOnly()
-        assert (dut.o_s_arvalid.value, dut.o_s_araddr.value, dut.o_s_awvalid.value) == (1, 0x100, 0), \
+        assert (dut.o_s_arvalid.value, dut.o_s_araddr.value, dut.o_s_awvalid.value) == (1, 0x100, 0), (
             "a request on the slave port must hold until accepted"
+        )
         await FallingEdge(dut.i_clk)
 
     dut.i_s_arready.value, dut.i_s_awready.value = 1, 1
@@ -119,7 +133,9 @@ async def id_routing(dut):
 
 
 def test_mbus_arbiter():
-    run(top="mbus_arbiter",
+    run(
+        top="mbus_arbiter",
         sources=["rtl/fifo/fifo_sync.sv", "rtl/bus/mbus_arbiter.sv"],
         module="test_mbus_arbiter",
-        parameters={"Masters": MASTERS, "AddrBits": ADDR_BITS, "GntLimit": GNT_LIMIT})
+        parameters={"Masters": MASTERS, "AddrBits": ADDR_BITS, "GntLimit": GNT_LIMIT},
+    )

@@ -1,8 +1,10 @@
 import os
 from pathlib import Path
+
 from cocotb_tools.runner import Verilog, get_runner
 
 ROOT = Path(__file__).resolve().parent.parent
+
 
 def run(top, sources, module, parameters=None, testcase=None, fail_on=()):
     sim = os.environ.get("SIM", "icarus")
