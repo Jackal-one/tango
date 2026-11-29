@@ -8,14 +8,19 @@ add_file ip/gowin/rpll_162mhz/gowin_rpll_162Mhz.v
 add_file ip/gowin/rpll_117mhz/gowin_rpll_117Mhz.v
 
 add_file rtl/common/reset_sync.sv
-add_file rtl/fifo/fifo.v
+add_file rtl/fifo/fifo_sync.sv
+add_file rtl/fifo/fifo_async.sv
 add_file rtl/uart/uart_rx.v
 add_file rtl/uart/uart_tx.v
-add_file rtl/host/uart_wb_bridge.sv
-add_file rtl/host/wb_bus.sv
+add_file rtl/host/host_uart.sv
+add_file rtl/host/host_frame.sv
+add_file rtl/host/host_m_axi.sv
+add_file rtl/host/host.sv
+add_file rtl/bus/mbus_arbiter.sv
+add_file rtl/sdram/axi_sdram.sv
 add_file rtl/sdram/sdram.sv
 add_file rtl/sdram/sdram_phy_gowin.sv
-add_file rtl/sdram/wb_sdram.sv
+add_file rtl/sdram/sdram_mem.sv
 add_file rtl/video/video_signal_gen.v
 
 set_option -synthesis_tool gowinsynthesis

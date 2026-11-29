@@ -15,6 +15,30 @@ module ODDR (
   assign Q1 = TX;
 endmodule
 
+module IDDR (
+    output wire Q0,
+    output wire Q1,
+    input  wire D,
+    input  wire CLK
+);
+  assign Q0 = CLK ? D : 1'b0;
+  assign Q1 = CLK ? 1'b0 : D;
+endmodule
+
+module IODELAY #(
+    parameter int C_STATIC_DLY = 0
+) (
+    output wire DO,
+    output wire DF,
+    input  wire DI,
+    input  wire SDTAP,
+    input  wire SETN,
+    input  wire VALUE
+);
+  assign DO = DI;
+  assign DF = SDTAP && SETN && VALUE && C_STATIC_DLY > 127;
+endmodule
+
 module IOBUF (
     output wire O,
     inout  wire IO,
