@@ -98,7 +98,7 @@ def memtest(board: Board, start: int, count: int, pattern: str, seed: int, chunk
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Talk to the tango FPGA over the debug UART protocol (docs/debug-protocol.md).")
+    parser = argparse.ArgumentParser(description="Talk to the tango FPGA over the host protocol (docs/host-protocol.md).")
     parser.add_argument("--port", default=os.environ.get("TANGO_PORT", "/dev/ttyUSB1"), help="serial port (env TANGO_PORT)")
     parser.add_argument("--baud", type=int, default=3_000_000)
     sub = parser.add_subparsers(dest="command", required=True)

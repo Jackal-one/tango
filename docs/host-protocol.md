@@ -1,6 +1,6 @@
-# Debug UART protocol
+# Host protocol
 
-`rtl/host/uart_wb_bridge.sv` (FPGA) and `tools/tango.py` (host) both implement this contract. Any change to it starts here.
+`rtl/host/host_frame.sv` (FPGA) and `tools/tango.py` (host) both implement this contract. Any change to it starts here.
 
 ## Link
 
@@ -33,7 +33,8 @@ The address increments by one for each word.
 | Word address | Target |
 |---|---|
 | `0x0000_0000` – `0x001F_FFFF` | SDRAM, 8 MB, `{row[20:10], bank[9:8], column[7:0]}` |
-| anything else | reads return 0, writes are ignored |
+
+Higher address bits are ignored: word addresses wrap at `0x0020_0000`.
 
 ## Example
 
