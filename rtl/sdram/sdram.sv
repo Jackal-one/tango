@@ -7,31 +7,33 @@
  * - Address: {row, bank, col}. Rows stay open until a request needs another row or refresh.
  * - Write: request once beat 0 is ready; then give a registered beat whenever o_wd_ready is high.
  * - Read: 8 beats, no backpressure; o_rd_last marks the last.
- * - ReadDelay: cycles from READ to first beat on i_dq_in; found on the bench.
+ * - DQ is driven except from a READ until its turnaround (tRTW) ends: the SDRAM may drive it from CL - 1 until tHZ
+ *   after the burst. A WRITE waits one more cycle, so the output buffer is on a cycle before write beat 0.
+ * - ReadLatency: cycles from READ to the first beat on i_dq_in; measured on the board.
  */
 module sdram #(
-    parameter int ClkFreq    = 162_000_000,
+    parameter int ClkFreq     = 162_000_000,
 
-    parameter int DataWidth  = 32,
-    parameter int BankBits   = 2,
-    parameter int RowBits    = 11,
-    parameter int ColBits    = 8,
+    parameter int DataWidth   = 32,
+    parameter int BankBits    = 2,
+    parameter int RowBits     = 11,
+    parameter int ColBits     = 8,
 
-    parameter int CasLatency = 3,
-    parameter int tRCD_ns    = 18,
-    parameter int tRP_ns     = 18,
-    parameter int tRAS_ns    = 42,
-    parameter int tRC_ns     = 60,
-    parameter int tRRD_ns    = 12,
-    parameter int tWR_ns     = 12,
-    parameter int tRFC_ns    = 60,
-    parameter int tREFI_ns   = 15_625,
-    parameter int tINIT_ns   = 200_000,
+    parameter int tRCD_ns     = 18,
+    parameter int tRP_ns      = 18,
+    parameter int tRAS_ns     = 42,
+    parameter int tRC_ns      = 60,
+    parameter int tRRD_ns     = 12,
+    parameter int tWR_ns      = 12,
+    parameter int tRFC_ns     = 60,
+    parameter int tREFI_ns    = 15_625,
+    parameter int tINIT_ns    = 200_000,
 
-    parameter int ReadDelay  = 8,
+    parameter int CasLatency  = 3,
+    parameter int ReadLatency = 8,
 
-    localparam int AddrBits  = BankBits + RowBits + ColBits,
-    localparam int MaskBits  = DataWidth / 8
+    localparam int AddrBits   = BankBits + RowBits + ColBits,
+    localparam int MaskBits   = DataWidth / 8
 ) (
     input  wire                  i_clk,
     input  wire                  i_rstn,
@@ -84,8 +86,8 @@ module sdram #(
   localparam int Banks    = 1 << BankBits;
 
   initial
-    if (RcCyc > RasCyc + RpCyc || RrdCyc > RcdCyc + 1 || RasCyc > RcdCyc + 8 || ReadDelay < CasLatency + 2)
-      $fatal(1, "sdram: needs tRC <= tRAS + tRP, tRRD <= tRCD + 1, tRAS <= tRCD + 8 in cycles, ReadDelay >= CL + 2");
+    if (RcCyc > RasCyc + RpCyc || RrdCyc > RcdCyc + 1 || RasCyc > RcdCyc + 8 || ReadLatency < CasLatency + 2)
+      $fatal(1, "sdram: needs tRC <= tRAS + tRP, tRRD <= tRCD + 1, tRAS <= tRCD + 8 in cycles, ReadLatency >= CL + 2");
 
   typedef struct packed {
     logic [RowBits-1:0]  row;
@@ -325,13 +327,13 @@ module sdram #(
     end
   end
 
-  localparam int TrtwCyc = BurstLen + CasLatency + 2;
+  localparam int TrtwCyc = BurstLen + CasLatency + 3;
 
   logic [3:0]                    r_tccd_cnt;
   logic                          r_tccd_done;
   logic                          r_trtw_done;
   logic                          r_wd_ready;
-  logic [ReadDelay+BurstLen-2:0] r_rd_pipe;
+  logic [ReadLatency+BurstLen-2:0] r_rd_pipe;
 
   always_ff @(posedge i_clk or negedge i_rstn) begin
     if (~i_rstn) begin
@@ -351,18 +353,18 @@ module sdram #(
         r_wd_ready  <= r_wd_ready && r_tccd_cnt != 4'd1;
       end
 
-      r_rd_pipe   <= {r_rd_pipe[ReadDelay+BurstLen-3:0], issue_rd};
+      r_rd_pipe   <= {r_rd_pipe[ReadLatency+BurstLen-3:0], issue_rd};
       r_trtw_done <= !issue_rd && !(|r_rd_pipe[TrtwCyc-3:0]);
     end
   end
 
   assign o_wd_ready = r_wd_ready;
-  assign o_dq_oe    = o_wd_ready;
+  assign o_dq_oe    = r_trtw_done;
   assign o_dq_out   = i_wd_data;
   assign o_dqm      = o_wd_ready ? ~i_wd_be : '0;
 
-  assign o_rd_valid = |r_rd_pipe[ReadDelay-1+:BurstLen];
-  assign o_rd_last  = r_rd_pipe[ReadDelay+BurstLen-2];
+  assign o_rd_valid = |r_rd_pipe[ReadLatency-1+:BurstLen];
+  assign o_rd_last  = r_rd_pipe[ReadLatency+BurstLen-2];
   assign o_rd_data  = i_dq_in;
 
   wire sched_en = r_seq_ready && !r_refresh_req && r_head_valid && r_head_cnt_done;

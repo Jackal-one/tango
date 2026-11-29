@@ -214,7 +214,7 @@ module top #(
 
   sdram #(
       .ClkFreq  (MemClkFreq),
-      .ReadDelay(ReadDelay)
+      .ReadLatency(ReadDelay)
   ) sdram_inst (
       .i_clk(clk_mem),
       .i_rstn(rstn_mem),
