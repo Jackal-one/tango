@@ -1,25 +1,25 @@
 `default_nettype none
 
 module video_stream #(
-    parameter AddrWidth = 30,
-    parameter DataWidth = 16,
-    parameter LineStride = 160,
-    parameter LineCnt = 272
+  parameter AddrWidth  = 30,
+  parameter DataWidth  = 16,
+  parameter LineStride = 160,
+  parameter LineCnt    = 272
 ) (
-    input wire i_clk,
-    input wire i_rstn,
+  input wire i_clk,
+  input wire i_rstn,
 
-    input wire i_start,
-    input wire [AddrWidth-1:0] i_base_addr,
+  input wire                 i_start,
+  input wire [AddrWidth-1:0] i_base_addr,
 
-    input wire i_fifo_full,
-    output wire o_fifo_wr_en,
-    output wire [DataWidth-1:0] o_fifo_data,
+  input  wire                 i_fifo_full,
+  output wire                 o_fifo_wr_en,
+  output wire [DataWidth-1:0] o_fifo_data,
 
-    input wire [DataWidth-1:0] i_sdram_data,
-    input wire i_sdram_valid,
-    output wire [AddrWidth-1:0] o_sdram_addr,
-    output wire o_sdram_en
+  input  wire [DataWidth-1:0] i_sdram_data,
+  input  wire                 i_sdram_valid,
+  output wire [AddrWidth-1:0] o_sdram_addr,
+  output wire                 o_sdram_en
 );
 
   localparam TotalWords = LineStride * LineCnt / DataWidth;
@@ -77,8 +77,8 @@ module video_stream #(
   end
 
   assign o_sdram_addr = sdram_rd_addr;
-  assign o_sdram_en   = sdram_rd_en;
-  assign o_fifo_data  = i_sdram_data;
+  assign o_sdram_en = sdram_rd_en;
+  assign o_fifo_data = i_sdram_data;
   assign o_fifo_wr_en = fifo_wr_en;
 
 endmodule

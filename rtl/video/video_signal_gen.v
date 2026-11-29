@@ -1,20 +1,20 @@
 module video_signal_gen #(
-    parameter HRes = 480,
-    parameter VRes = 272,
-    parameter HFrontPorch = 2,
-    parameter HSyncPulse = 41,
-    parameter HBackPorch = 2,
-    parameter VFrontPorch = 2,
-    parameter VSyncPulse = 10,
-    parameter VBackPorch = 2
+  parameter HRes        = 480,
+  parameter VRes        = 272,
+  parameter HFrontPorch = 2,
+  parameter HSyncPulse  = 41,
+  parameter HBackPorch  = 2,
+  parameter VFrontPorch = 2,
+  parameter VSyncPulse  = 10,
+  parameter VBackPorch  = 2
 ) (
-    input wire clk,
-    input wire rstn,
-    output wire hsync,
-    output wire vsync,
-    output wire de,
-    output reg [9:0] sx,
-    output reg [9:0] sy
+  input  wire       clk,
+  input  wire       rstn,
+  output wire       hsync,
+  output wire       vsync,
+  output wire       de,
+  output reg  [9:0] sx,
+  output reg  [9:0] sy
 );
 
   localparam HSyncStart = HRes + HFrontPorch;

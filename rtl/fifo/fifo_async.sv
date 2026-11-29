@@ -10,25 +10,25 @@
  * - Memory has no reset, so it maps to LUT RAM or BSRAM.
  */
 module fifo_async #(
-    parameter int Depth = 8,
-    parameter int Width = 8
+  parameter int Depth = 8,
+  parameter int Width = 8
 ) (
-    input  wire              i_wr_clk,
-    input  wire              i_wr_rstn,
-    input  wire              i_wr_en,
-    input  wire  [Width-1:0] i_wr_data,
-    output logic             o_full,
+  input  wire              i_wr_clk,
+  input  wire              i_wr_rstn,
+  input  wire              i_wr_en,
+  input  wire  [Width-1:0] i_wr_data,
+  output logic             o_full,
 
-    input  wire              i_rd_clk,
-    input  wire              i_rd_rstn,
-    input  wire              i_rd_en,
-    output logic [Width-1:0] o_rd_data,
-    output wire              o_empty
+  input  wire              i_rd_clk,
+  input  wire              i_rd_rstn,
+  input  wire              i_rd_en,
+  output logic [Width-1:0] o_rd_data,
+  output wire              o_empty
 );
 
   localparam int AddrBits = $clog2(Depth);
 
-  logic [Width-1:0]  r_mem [Depth];
+  logic [Width-1:0] r_mem[Depth];
   logic [AddrBits:0] r_wr_ptr_gray;
   logic [AddrBits:0] r_rd_ptr_gray;
 
@@ -36,25 +36,26 @@ module fifo_async #(
   logic [AddrBits:0] r_rd_ptr_gray_sync1;
   logic [AddrBits:0] r_rd_ptr_gray_sync2;
 
-  wire              wr_push          = i_wr_en && !o_full;
-  wire [AddrBits:0] wr_ptr_next      = r_wr_ptr + (AddrBits + 1)'(wr_push);
+  wire wr_push = i_wr_en && !o_full;
+  wire [AddrBits:0] wr_ptr_next = r_wr_ptr + (AddrBits + 1)'(wr_push);
   wire [AddrBits:0] wr_ptr_gray_next = (wr_ptr_next >> 1) ^ wr_ptr_next;
-  wire [AddrBits:0] rd_ptr_gray_wrap = {~r_rd_ptr_gray_sync2[AddrBits:AddrBits-1],
-                                        r_rd_ptr_gray_sync2[AddrBits-2:0]};
+  wire [AddrBits:0] rd_ptr_gray_wrap = {
+    ~r_rd_ptr_gray_sync2[AddrBits:AddrBits-1], r_rd_ptr_gray_sync2[AddrBits-2:0]
+  };
 
   always_ff @(posedge i_wr_clk or negedge i_wr_rstn) begin
     if (!i_wr_rstn) begin
-      r_wr_ptr            <= '0;
-      r_wr_ptr_gray       <= '0;
+      r_wr_ptr <= '0;
+      r_wr_ptr_gray <= '0;
       r_rd_ptr_gray_sync1 <= '0;
       r_rd_ptr_gray_sync2 <= '0;
-      o_full              <= 1'b0;
+      o_full <= 1'b0;
     end else begin
-      r_wr_ptr            <= wr_ptr_next;
-      r_wr_ptr_gray       <= wr_ptr_gray_next;
+      r_wr_ptr <= wr_ptr_next;
+      r_wr_ptr_gray <= wr_ptr_gray_next;
       r_rd_ptr_gray_sync1 <= r_rd_ptr_gray;
       r_rd_ptr_gray_sync2 <= r_rd_ptr_gray_sync1;
-      o_full              <= wr_ptr_gray_next == rd_ptr_gray_wrap;
+      o_full <= wr_ptr_gray_next == rd_ptr_gray_wrap;
     end
   end
 
@@ -65,25 +66,25 @@ module fifo_async #(
   logic [AddrBits:0] r_rd_ptr;
   logic [AddrBits:0] r_wr_ptr_gray_sync1;
   logic [AddrBits:0] r_wr_ptr_gray_sync2;
-  logic              r_rd_valid;
+  logic r_rd_valid;
 
-  wire              mem_empty   = r_rd_ptr_gray == r_wr_ptr_gray_sync2;
-  wire              rd_load     = !mem_empty && (!r_rd_valid || i_rd_en);
+  wire mem_empty = r_rd_ptr_gray == r_wr_ptr_gray_sync2;
+  wire rd_load = !mem_empty && (!r_rd_valid || i_rd_en);
   wire [AddrBits:0] rd_ptr_next = r_rd_ptr + (AddrBits + 1)'(rd_load);
 
   always_ff @(posedge i_rd_clk or negedge i_rd_rstn) begin
     if (!i_rd_rstn) begin
-      r_rd_ptr            <= '0;
-      r_rd_ptr_gray       <= '0;
+      r_rd_ptr <= '0;
+      r_rd_ptr_gray <= '0;
       r_wr_ptr_gray_sync1 <= '0;
       r_wr_ptr_gray_sync2 <= '0;
-      r_rd_valid          <= 1'b0;
+      r_rd_valid <= 1'b0;
     end else begin
-      r_rd_ptr            <= rd_ptr_next;
-      r_rd_ptr_gray       <= (rd_ptr_next >> 1) ^ rd_ptr_next;
+      r_rd_ptr <= rd_ptr_next;
+      r_rd_ptr_gray <= (rd_ptr_next >> 1) ^ rd_ptr_next;
       r_wr_ptr_gray_sync1 <= r_wr_ptr_gray;
       r_wr_ptr_gray_sync2 <= r_wr_ptr_gray_sync1;
-      if (rd_load)      r_rd_valid <= 1'b1;
+      if (rd_load) r_rd_valid <= 1'b1;
       else if (i_rd_en) r_rd_valid <= 1'b0;
     end
   end

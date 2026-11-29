@@ -1,13 +1,13 @@
 module uart_tx #(
-    parameter ClkFreq  = 10_000_000,
-    parameter BaudRate = 115200
+  parameter ClkFreq  = 10_000_000,
+  parameter BaudRate = 115200
 ) (
-    input        clk,
-    input        reset_n,
-    input        tx_enable,
-    input  [7:0] tx_data,
-    output       tx,
-    output       tx_busy
+  input        clk,
+  input        reset_n,
+  input        tx_enable,
+  input  [7:0] tx_data,
+  output       tx,
+  output       tx_busy
 );
 
   localparam BaudsPerBit = ClkFreq / BaudRate;
@@ -23,11 +23,11 @@ module uart_tx #(
   always @(posedge clk or negedge reset_n) begin
     if (!reset_n) begin
       r_data <= 8'd0;
-      state  <= 1'b0;
+      state <= 1'b0;
     end else begin
       if (~state && tx_enable) begin
         r_data <= tx_data;
-        state  <= 1'b1;
+        state <= 1'b1;
       end else if (bit_flag && bit_cnt == 4'd9) begin
         state <= 1'b0;
       end

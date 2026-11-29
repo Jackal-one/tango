@@ -1,9 +1,9 @@
 `default_nettype none
 
 module reset_sync (
-    input  wire i_clk,
-    input  wire i_rstn,
-    output wire o_rstn
+  input  wire i_clk,
+  input  wire i_rstn,
+  output wire o_rstn
 );
 
   logic [1:0] r_sync;
